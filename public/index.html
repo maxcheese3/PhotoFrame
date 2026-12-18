@@ -139,10 +139,13 @@
         <span class="dz-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/></svg>
         </span>
-        <strong>Click to choose photos</strong> or drag and drop them here
-        <span class="dz-hint">You can pick several at once, up to 10</span>
+        <strong>Click to choose photos</strong>, drag and drop, or paste (Ctrl+V)
+        <span class="dz-hint">You can pick several at once, up to 10. On mobile, paste from your keyboard clipboard.</span>
         <input id="file-input" type="file" accept="image/*" multiple>
       </label>
+      <div class="paste-box">
+        <div id="paste-input" class="paste-editable" contenteditable="true" role="textbox" aria-multiline="false" aria-label="Paste box: long-press and tap Paste to add a photo from the clipboard" data-placeholder="Tap here, then long-press and tap Paste to add a photo"></div>
+      </div>
       <div class="selection" id="selection" role="group" aria-label="Selected photos"></div>
       <div class="selection-tools" id="selection-tools" hidden>
         <span id="selection-count"></span>

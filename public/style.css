@@ -711,6 +711,31 @@ button svg, .button svg { width: 17px; height: 17px; }
 
 .upload-row input[type="text"]::placeholder { color: var(--placeholder); }
 
+.paste-box { margin-top: .8rem; }
+
+.paste-editable {
+  min-height: 2.9rem;
+  padding: .7rem .9rem;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: .95rem;
+}
+
+.paste-editable:empty::before {
+  content: attr(data-placeholder);
+  color: var(--placeholder);
+  pointer-events: none;
+}
+
+.paste-editable:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+
+/* Desktop has Ctrl+V anywhere, so the paste box is only offered on touch devices. */
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  .paste-box { display: none; }
+}
+
 .upload-row input[type="text"]:focus {
   outline: none;
   border-color: var(--accent);

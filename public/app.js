@@ -9,6 +9,7 @@
   const clearSelectionBtn = $('clear-selection');
   const tempToggle = $('temp-upload');
   const uploadBtn = $('upload-btn');
+  const pasteInput = $('paste-input');
   const statusEl = $('status');
   const progress = $('progress');
   const progressBar = $('progress-bar');
@@ -384,6 +385,48 @@
     }));
   dropzone.addEventListener('drop', (e) => {
     if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+  });
+
+  // Paste images from the clipboard anywhere on the page (desktop Ctrl+V /
+  // Cmd+V, and mobile browsers that fire paste events). Text-only pastes
+  // (e.g. into the name/comment fields) are left alone.
+  let lastPasteKey = '';
+  let lastPasteAt = 0;
+  document.addEventListener('paste', (e) => {
+    const clip = e.clipboardData;
+    // Prefer clipboardData.files; only fall back to items when a mobile
+    // browser populates items but not files. Consulting both can yield the
+    // same image twice as two different File objects.
+    let files = Array.from(clip?.files || []).filter((f) => f.type.startsWith('image/'));
+    if (files.length === 0 && clip?.items) {
+      for (const item of Array.from(clip.items)) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) files.push(file);
+        }
+      }
+    }
+    const inPasteBox = pasteInput.contains(e.target);
+    if (files.length === 0) {
+      if (inPasteBox) {
+        e.preventDefault();
+        pasteInput.innerHTML = '';
+        setStatus('That paste did not contain an image. Copy a photo first, then paste here.', 'info');
+      }
+      return;
+    }
+    e.preventDefault();
+    // Guard against browsers firing the paste event twice for one Ctrl+V.
+    const key = files.map((f) => `${f.name}:${f.size}:${f.type}`).sort().join('|');
+    const now = Date.now();
+    if (key && key === lastPasteKey && now - lastPasteAt < 2000) {
+      if (inPasteBox) pasteInput.innerHTML = '';
+      return;
+    }
+    lastPasteKey = key;
+    lastPasteAt = now;
+    addFiles(files);
+    if (inPasteBox) pasteInput.innerHTML = '';
   });
 
   uploadBtn.addEventListener('click', () => {
