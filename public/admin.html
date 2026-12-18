@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#101a17" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3ecdd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#f3ecdd">
+  <title>Admin &middot; Family Frame</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="Family Frame home">
+        <img class="brand-mark" src="/logo.svg" alt="" width="44" height="44">
+        <span class="brand-text">
+          <span class="brand-name">Family <em>Frame</em></span>
+          <span class="brand-place">Portland, Oregon</span>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/admin" aria-current="page">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="login-view" hidden>
+      <div class="card login-card">
+        <p class="section-kicker">Rose City control room</p>
+        <img class="mark-lg" src="/logo.svg" alt="" width="58" height="58">
+        <h1>Welcome back to the wall.</h1>
+        <p class="lede">Sign in to rename, hide, or remove photos. The gallery and the living-room frame stay in sync.</p>
+        <form id="login-form">
+          <div class="field">
+            <label for="password">Admin password</label>
+            <input id="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button type="submit">Sign in</button>
+          <div class="status error" id="login-status" role="status"></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="admin-view" hidden>
+      <div class="admin-toolbar">
+        <div>
+          <p class="section-kicker">The collection</p>
+          <h1>Photo library</h1>
+          <div class="count" id="admin-count"></div>
+        </div>
+        <div class="toolbar-actions">
+          <button class="secondary" id="refresh-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>
+            Refresh
+          </button>
+          <button class="secondary" id="logout-btn">Sign out</button>
+        </div>
+      </div>
+      <p class="tip">Hiding a photo keeps it in the library but removes it from the frame and the public wall. Temp photos leave the wall and frame after 7 days but stay here until you delete them.</p>
+      <div class="status info" id="admin-status" role="status"></div>
+      <div class="admin-grid" id="admin-grid"></div>
+      <div class="load-more">
+        <button class="secondary" id="admin-more" hidden>Load more</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span class="foot-brand">
+        <img class="foot-mark" src="/logo.svg" alt="" width="20" height="20">
+        Family Frame &middot; admin
+      </span>
+      <span class="footer-links">
+        <span class="theme-note"><span class="theme-dot" aria-hidden="true"></span>Auto light/dark</span>
+        <a href="/">Back to the wall</a>
+      </span>
+    </div>
+    <div class="wrap footer-fine">Keep it green. Keep it close.</div>
+  </footer>
+
+  <script src="/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+name: photoframe
+
+services:
+  photoframe:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: photoframe:latest
+    container_name: photoframe
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    ports:
+      - "${PORT:-8090}:${PORT:-8090}"
+    env_file:
+      - .env
+    volumes:
+      - app-data:/app/data
+    networks:
+      - photoframe-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:' + (process.env.PORT || 8090) + '/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Optional all-Docker Cloudflare connector.
+  # Before enabling this profile, change the tunnel's public hostname service
+  # in Cloudflare to http://photoframe:8090 and stop the host tunnel script.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.0
+    container_name: photoframe-tunnel
+    profiles:
+      - tunnel
+    restart: unless-stopped
+    init: true
+    depends_on:
+      photoframe:
+        condition: service_healthy
+    command:
+      - tunnel
+      - --no-autoupdate
+      - run
+    environment:
+      TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN:?CLOUDFLARE_TUNNEL_TOKEN is required in .env for the tunnel profile}"
+    networks:
+      - photoframe-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  photoframe-net:
+
+volumes:
+  app-data:

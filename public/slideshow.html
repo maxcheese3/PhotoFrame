@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Family Frame &middot; Slideshow</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #0c0a08;
+      overflow: hidden;
+      cursor: none;
+    }
+    #stage {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0c0a08;
+    }
+    #stage img {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0;
+      transition: opacity 1.4s ease;
+      -webkit-transition: opacity 1.4s ease;
+      transform-origin: 50% 50%;
+      -webkit-transform-origin: 50% 50%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    #stage img.show { opacity: 1; }
+    #layer-a.show { animation: kb-a 30s ease-out both; -webkit-animation: kb-a 30s ease-out both; }
+    #layer-b.show { animation: kb-b 30s ease-out both; -webkit-animation: kb-b 30s ease-out both; }
+    body.no-kb #stage img { animation: none; -webkit-animation: none; }
+    body.paused #stage img.show { animation-play-state: paused; -webkit-animation-play-state: paused; }
+    body.night-dim #stage img.show { opacity: 0.45; }
+    body.controls-visible { cursor: auto; }
+    @keyframes kb-a {
+      0%   { transform: scale(1.001); }
+      100% { transform: scale(1.05) translate(-0.6%, -0.4%); }
+    }
+    @-webkit-keyframes kb-a {
+      0%   { -webkit-transform: scale(1.001); }
+      100% { -webkit-transform: scale(1.05) translate(-0.6%, -0.4%); }
+    }
+    @keyframes kb-b {
+      0%   { transform: scale(1.05) translate(0.6%, 0.4%); }
+      100% { transform: scale(1.001); }
+    }
+    @-webkit-keyframes kb-b {
+      0%   { -webkit-transform: scale(1.05) translate(0.6%, 0.4%); }
+      100% { -webkit-transform: scale(1.001); }
+    }
+    #stage::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      pointer-events: none;
+      background: radial-gradient(120% 95% at 50% 45%, transparent 62%, rgba(0, 0, 0, 0.30) 100%);
+    }
+    #message {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #6f655a;
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      font-size: 30px;
+      line-height: 1.5;
+      text-align: center;
+      padding: 2rem;
+    }
+    #message.visible { display: block; padding-top: 340px; }
+    #message small { display: block; font-size: 17px; margin-top: 0.6rem; color: #4f4840; font-style: italic; }
+    #clock {
+      position: fixed;
+      right: 42px;
+      bottom: 34px;
+      display: none;
+      text-align: right;
+      color: rgba(255, 249, 240, 0.82);
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+    #clock.visible { display: block; }
+    #clock .time { font-size: 46px; line-height: 1; letter-spacing: 0.01em; }
+    #clock .date { font-size: 17px; font-style: italic; margin-top: 6px; color: rgba(255, 249, 240, 0.6); }
+    body.controls-visible #clock { bottom: 104px; }
+    #photo-meta {
+      position: fixed;
+      left: 28px;
+      bottom: 26px;
+      z-index: 15;
+      max-width: 42%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(10, 8, 6, 0.42);
+      color: rgba(255, 249, 240, 0.9);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 15px;
+      line-height: 1.35;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      -webkit-transition: opacity 0.4s ease;
+    }
+    #photo-meta.visible { opacity: 1; visibility: visible; }
+    body.controls-visible #photo-meta { bottom: 104px; }
+    .meta-title { font-weight: 700; margin-bottom: 2px; }
+    .meta-likes { font-weight: 700; margin-bottom: 2px; }
+    .meta-comment { opacity: 0.92; }
+    #controls {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      z-index: 20;
+      white-space: nowrap;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      -webkit-transform: translateX(-50%);
+      transform: translateX(-50%);
+      transition: opacity 0.25s ease;
+      -webkit-transition: opacity 0.25s ease;
+    }
+    #controls.visible { opacity: 1; visibility: visible; pointer-events: auto; }
+    .control-btn {
+      display: inline-block;
+      min-width: 76px;
+      height: 56px;
+      margin: 0 5px;
+      padding: 0 18px;
+      border: 1px solid rgba(255, 249, 240, 0.32);
+      border-radius: 999px;
+      background: rgba(20, 15, 11, 0.78);
+      color: #fff7e8;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 19px;
+      line-height: 56px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .control-btn:active { background: rgba(74, 54, 34, 0.92); }
+    .control-btn:disabled { opacity: 0.35; cursor: default; }
+    #counter {
+      display: inline-block;
+      min-width: 72px;
+      color: rgba(255, 249, 240, 0.85);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 17px;
+      text-align: center;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+    #gallery-view {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 30;
+      display: none;
+      overflow-y: auto;
+      background: rgba(13, 11, 9, 0.98);
+      color: #fff7e8;
+      -webkit-overflow-scrolling: touch;
+    }
+    #gallery-view.visible { display: block; }
+    .gallery-header { padding: 20px 24px 8px 24px; }
+    #gallery-close {
+      display: inline-block;
+      height: 48px;
+      margin-right: 18px;
+      padding: 0 20px;
+      border: 1px solid rgba(255, 249, 240, 0.32);
+      border-radius: 999px;
+      background: rgba(255, 249, 240, 0.1);
+      color: #fff7e8;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    #gallery-title {
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      font-size: 30px;
+      line-height: 48px;
+      vertical-align: middle;
+    }
+    .gallery-items { padding: 18px 14px 28px 14px; }
+    .gallery-item {
+      float: left;
+      width: 23%;
+      height: 190px;
+      margin: 0 1% 18px 1%;
+      padding: 0;
+      overflow: hidden;
+      border: 3px solid rgba(255, 249, 240, 0.14);
+      border-radius: 10px;
+      background: #241d17;
+      cursor: pointer;
+    }
+    .gallery-item.selected { border-color: #d9a441; }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; }
+    @media (max-width: 760px) { .gallery-item { width: 31%; height: 160px; } }
+    @media (max-width: 520px) { .gallery-item { width: 48%; height: 140px; } }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <img id="layer-a" alt="">
+    <img id="layer-b" alt="">
+  </div>
+  <div id="message">No photos yet.<small>Add some from the gallery page.</small></div>
+  <div id="clock"><div class="time" id="clock-time"></div><div class="date" id="clock-date"></div></div>
+  <div id="photo-meta"></div>
+  <div id="controls" aria-label="Slideshow controls">
+    <button id="prev-btn" class="control-btn" type="button" aria-label="Previous photo">&#8249; Prev</button>
+    <button id="play-btn" class="control-btn" type="button" aria-label="Pause slideshow">Pause</button>
+    <button id="next-btn" class="control-btn" type="button" aria-label="Next photo">Next &#8250;</button>
+    <span id="counter"></span>
+    <button id="gallery-btn" class="control-btn" type="button" aria-label="Open gallery view">Gallery</button>
+  </div>
+  <div id="gallery-view" aria-label="Photo gallery">
+    <div class="gallery-header">
+      <button id="gallery-close" type="button" aria-label="Close gallery view">Close</button>
+      <span id="gallery-title">Gallery</span>
+    </div>
+    <div id="gallery-grid" class="gallery-items"></div>
+  </div>
+
+  <script>
+    // ES5 on purpose: this runs on old frame WebViews (tested with WebView 44).
+    (function () {
+      function getParam(name, fallback) {
+        var m = location.search.match(new RegExp('[?&]' + name + '=([^&]*)'));
+        return m ? decodeURIComponent(m[1]) : fallback;
+      }
+
+      var intervalSec = Math.min(600, Math.max(4, Number(getParam('interval', 15)) || 15));
+      var shuffle = getParam('shuffle', '') === '1';
+      var kenBurns = getParam('kenburns', '1') !== '0';
+      var showClock = getParam('clock', '0') === '1';
+      var kbSpeed = Math.min(3, Math.max(0.4, Number(getParam('kbspeed', 1)) || 1));
+      var captionsOn = getParam('captions', '1') !== '0';
+      var showTitle = getParam('title', '0') === '1';
+      var nightDim = getParam('nightdim', '0') === '1';
+      var serverTimeOffset = 0;
+
+      if (!kenBurns) document.body.className += ' no-kb';
+
+      var stage = document.getElementById('stage');
+      var layers = [document.getElementById('layer-a'), document.getElementById('layer-b')];
+      var layerDims = [{ w: 0, h: 0 }, { w: 0, h: 0 }];
+      var message = document.getElementById('message');
+      var clock = document.getElementById('clock');
+      var clockTime = document.getElementById('clock-time');
+      var clockDate = document.getElementById('clock-date');
+      var photoMeta = document.getElementById('photo-meta');
+      var controls = document.getElementById('controls');
+      var prevBtn = document.getElementById('prev-btn');
+      var playBtn = document.getElementById('play-btn');
+      var nextBtn = document.getElementById('next-btn');
+      var galleryBtn = document.getElementById('gallery-btn');
+      var counter = document.getElementById('counter');
+      var galleryView = document.getElementById('gallery-view');
+      var galleryGrid = document.getElementById('gallery-grid');
+      var galleryTitle = document.getElementById('gallery-title');
+      var galleryClose = document.getElementById('gallery-close');
+
+      var active = 0;
+      var photos = [];
+      var signature = '';
+      var index = -1;
+      var queue = [];
+      var showing = false;
+      var showingSince = 0;
+      var showGeneration = 0;
+      var retryTimer = null;
+      var playing = true;
+      var galleryOpen = false;
+      var advanceTimer = null;
+      var controlsTimer = null;
+      var controlsVisible = false;
+      var historyStack = [];
+      var forwardStack = [];
+      var suppressClickUntil = 0;
+      var lastTouchEnd = 0;
+      var touchStart = null;
+      var mouseStart = null;
+
+      function hasClass(el, name) {
+        return (' ' + el.className + ' ').indexOf(' ' + name + ' ') > -1;
+      }
+
+      function addClass(el, name) {
+        if (!hasClass(el, name)) el.className = el.className ? el.className + ' ' + name : name;
+      }
+
+      function removeClass(el, name) {
+        var parts = el.className.split(/\s+/);
+        var kept = [];
+        for (var i = 0; i < parts.length; i++) {
+          if (parts[i] && parts[i] !== name) kept.push(parts[i]);
+        }
+        el.className = kept.join(' ');
+      }
+
+      function updateBodyState() {
+        if (kenBurns) removeClass(document.body, 'no-kb');
+        else addClass(document.body, 'no-kb');
+        if (playing) removeClass(document.body, 'paused');
+        else addClass(document.body, 'paused');
+        if (controlsVisible) addClass(document.body, 'controls-visible');
+        else removeClass(document.body, 'controls-visible');
+        if (galleryOpen) addClass(document.body, 'gallery-open');
+        else removeClass(document.body, 'gallery-open');
+      }
+
+      function updateControlsState() {
+        var hasMany = photos.length > 1;
+        prevBtn.disabled = !hasMany;
+        nextBtn.disabled = !hasMany;
+        playBtn.disabled = !hasMany;
+        galleryBtn.disabled = photos.length === 0;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+        playBtn.setAttribute('aria-label', playing ? 'Pause slideshow' : 'Play slideshow');
+        counter.textContent = photos.length > 0 && index >= 0 ? (index + 1) + ' / ' + photos.length : '';
+      }
+
+      function updatePhotoMeta(photo) {
+        while (photoMeta.firstChild) photoMeta.removeChild(photoMeta.firstChild);
+        if (!photo) { removeClass(photoMeta, 'visible'); return; }
+        var shown = false;
+        if (showTitle) {
+          var titleText = photo.title || photo.uploader || '';
+          if (titleText) {
+            var titleEl = document.createElement('div');
+            titleEl.className = 'meta-title';
+            titleEl.textContent = titleText;
+            photoMeta.appendChild(titleEl);
+            shown = true;
+          }
+        }
+        if (captionsOn && photo.likeCount > 1) {
+          var likes = document.createElement('div');
+          likes.className = 'meta-likes';
+          likes.textContent = '\uD83D\uDEB2 ' + photo.likeCount;
+          photoMeta.appendChild(likes);
+          shown = true;
+        }
+        var comments = captionsOn ? (photo.comments || []) : [];
+        for (var i = 0; i < comments.length && i < 3; i++) {
+          var c = comments[i];
+          var line = document.createElement('div');
+          line.className = 'meta-comment';
+          var who = document.createElement('strong');
+          who.textContent = (c.author ? c.author : 'Someone') + ': ';
+          var body = document.createElement('span');
+          var text = String(c.body || '');
+          if (text.length > 120) text = text.slice(0, 120) + '\u2026';
+          body.textContent = text;
+          line.appendChild(who);
+          line.appendChild(body);
+          photoMeta.appendChild(line);
+          shown = true;
+        }
+        if (shown) addClass(photoMeta, 'visible');
+        else removeClass(photoMeta, 'visible');
+      }
+
+      function showControls() {
+        if (galleryOpen) return;
+        controlsVisible = true;
+        addClass(controls, 'visible');
+        updateBodyState();
+        if (controlsTimer) clearTimeout(controlsTimer);
+        controlsTimer = setTimeout(hideControls, 3500);
+      }
+
+      function hideControls() {
+        controlsVisible = false;
+        removeClass(controls, 'visible');
+        updateBodyState();
+      }
+
+      function toggleControls() {
+        if (galleryOpen) return;
+        if (controlsVisible) hideControls();
+        else showControls();
+      }
+
+      function clearAdvance() {
+        if (advanceTimer) {
+          clearTimeout(advanceTimer);
+          advanceTimer = null;
+        }
+      }
+
+      function scheduleAdvance() {
+        clearAdvance();
+        if (playing && !galleryOpen && photos.length > 1) {
+          advanceTimer = setTimeout(function () { showNext('auto'); }, intervalSec * 1000);
+        }
+      }
+
+      function setPlaying(nextPlaying) {
+        clearStuckShowing();
+        playing = !!nextPlaying;
+        updateBodyState();
+        updateControlsState();
+        if (playing) scheduleAdvance();
+        else clearAdvance();
+        showControls();
+      }
+
+      function pushLimited(stack, value) {
+        stack.push(value);
+        if (stack.length > 100) stack.shift();
+      }
+
+      function updateClock() {
+        var d = new Date(Date.now() + serverTimeOffset);
+        var hour = d.getHours();
+        if (nightDim && (hour >= 22 || hour < 7)) addClass(document.body, 'night-dim');
+        else removeClass(document.body, 'night-dim');
+        if (!showClock) return;
+        var h = d.getHours();
+        var suffix = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        var mm = d.getMinutes();
+        clockTime.textContent = h + ':' + (mm < 10 ? '0' + mm : mm) + ' ' + suffix;
+        var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        var months = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+          'August', 'September', 'October', 'November', 'December'];
+        clockDate.textContent = days[d.getDay()] + ', ' + months[d.getMonth()] + ' ' + d.getDate();
+        clock.className = 'visible';
+      }
+
+      function rebuildQueue() {
+        queue = [];
+        for (var i = 0; i < photos.length; i++) queue.push(i);
+        if (shuffle) {
+          for (var j = queue.length - 1; j > 0; j--) {
+            var k = Math.floor(Math.random() * (j + 1));
+            var t = queue[j]; queue[j] = queue[k]; queue[k] = t;
+          }
+        } else if (index >= 0) {
+          var pos = queue.indexOf(index);
+          if (pos > -1) queue.splice(pos, 1);
+        }
+      }
+
+      function nextFromQueue() {
+        if (queue.length === 0) rebuildQueue();
+        return queue.shift();
+      }
+
+      function clearStuckShowing() {
+        if (showing && Date.now() - showingSince > 12000) {
+          showGeneration += 1;
+          showing = false;
+        }
+      }
+
+      function fitBox(img, nw, nh) {
+        var sw = stage.clientWidth || 1280;
+        var sh = stage.clientHeight || 800;
+        if (!nw || !nh) {
+          img.style.width = '';
+          img.style.height = '';
+          img.style.left = '';
+          img.style.top = '';
+          return;
+        }
+        var scale = Math.min(sw / nw, sh / nh);
+        var w = Math.min(sw, Math.max(1, Math.round(nw * scale)));
+        var h = Math.min(sh, Math.max(1, Math.round(nh * scale)));
+        img.style.width = w + 'px';
+        img.style.height = h + 'px';
+        img.style.left = Math.floor((sw - w) / 2) + 'px';
+        img.style.top = Math.floor((sh - h) / 2) + 'px';
+      }
+
+      function fitLayer(img, loaded, slot) {
+        var nw = loaded.naturalWidth || loaded.width || 0;
+        var nh = loaded.naturalHeight || loaded.height || 0;
+        layerDims[slot] = { w: nw, h: nh };
+        fitBox(img, nw, nh);
+      }
+
+      function refitLayers() {
+        for (var i = 0; i < layers.length; i++) {
+          var d = layerDims[i];
+          if (d && d.w && d.h) fitBox(layers[i], d.w, d.h);
+        }
+      }
+
+      function showPhotoAt(target, mode, onFail) {
+        if (showing || target < 0 || target >= photos.length) return false;
+        if (target === index) return false;
+        var p = photos[target];
+        if (!p) return false;
+        var previous = index;
+        var generation = ++showGeneration;
+        showing = true;
+        showingSince = Date.now();
+        var nextSlot = 1 - active;
+        var incoming = layers[nextSlot];
+        var outgoing = layers[active];
+        var settled = false;
+        var loadTimer = setTimeout(function () {
+          if (settled || generation !== showGeneration) return;
+          settled = true;
+          showing = false;
+          if (onFail) onFail();
+          else scheduleAdvance();
+        }, 10000);
+
+        function failShow() {
+          if (settled || generation !== showGeneration) return;
+          settled = true;
+          clearTimeout(loadTimer);
+          showing = false;
+          if (onFail) onFail();
+          else scheduleAdvance();
+        }
+
+        incoming.onload = function () {
+          if (settled || generation !== showGeneration) return;
+          settled = true;
+          clearTimeout(loadTimer);
+          showing = false;
+
+          if (mode === 'jump') {
+            historyStack = [];
+            forwardStack = [];
+          } else if (mode === 'prev') {
+            if (previous >= 0) pushLimited(forwardStack, previous);
+          } else {
+            if (previous >= 0 && previous !== target) pushLimited(historyStack, previous);
+            if (mode === 'auto' || mode === 'next') forwardStack = [];
+          }
+
+          fitLayer(incoming, incoming, nextSlot);
+          var kbDuration = (30 / kbSpeed) + 's';
+          incoming.style.animationDuration = kbDuration;
+          incoming.style.webkitAnimationDuration = kbDuration;
+          incoming.className = 'show';
+          outgoing.className = '';
+          active = nextSlot;
+          index = target;
+          updateControlsState();
+          updatePhotoMeta(photos[index]);
+          updateGallerySelection();
+          if (!galleryOpen) scheduleAdvance();
+        };
+        incoming.onerror = failShow;
+        incoming.src = p.frameUrl || p.url;
+        return true;
+      }
+
+      function showNext(mode) {
+        if (photos.length === 0) {
+          message.className = 'visible';
+          return;
+        }
+        clearStuckShowing();
+        if (showing || galleryOpen) return;
+        message.className = '';
+
+        var attempts = 0;
+        function tryNext() {
+          if (attempts >= photos.length) {
+            showing = false;
+            scheduleAdvance();
+            return;
+          }
+          var i = nextFromQueue();
+          if (i === undefined) {
+            showing = false;
+            return;
+          }
+          attempts += 1;
+          if (i === index) { tryNext(); return; }
+          if (!showPhotoAt(i, mode || 'auto', function () { tryNext(); })) tryNext();
+        }
+        tryNext();
+      }
+
+      function navigate(delta) {
+        if (galleryOpen || photos.length === 0) return;
+        showControls();
+        clearStuckShowing();
+        if (showing) return;
+        if (delta > 0) {
+          if (forwardStack.length > 0) {
+            var forwardTarget = forwardStack.pop();
+            showPhotoAt(forwardTarget, 'forward', function () { showNext('next'); });
+          } else {
+            showNext('next');
+          }
+        } else {
+          var target = historyStack.length > 0
+            ? historyStack.pop()
+            : (index - 1 + photos.length) % photos.length;
+          showPhotoAt(target, 'prev', function () { scheduleAdvance(); });
+        }
+      }
+
+      function updateGallerySelection() {
+        var items = galleryGrid.childNodes;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].nodeType !== 1) continue;
+          if (i === index) addClass(items[i], 'selected');
+          else removeClass(items[i], 'selected');
+        }
+      }
+
+      function galleryImage(photo) {
+        var img = document.createElement('img');
+        var fallbackTimer = setTimeout(function () {
+          if ((!img.complete || img.naturalWidth === 0) && img.src.indexOf(photo.url) === -1) {
+            img.src = photo.url;
+          }
+        }, 3000);
+        img.onload = function () { clearTimeout(fallbackTimer); };
+        img.onerror = function () {
+          clearTimeout(fallbackTimer);
+          if (img.src.indexOf(photo.url) === -1) img.src = photo.url;
+        };
+        img.alt = '';
+        img.src = photo.thumbUrl || photo.url;
+        return img;
+      }
+
+      function bindGalleryItem(item, photoIndex) {
+        bindButton(item, function () { closeGallery(photoIndex); });
+      }
+
+      function buildGallery() {
+        while (galleryGrid.firstChild) galleryGrid.removeChild(galleryGrid.firstChild);
+        galleryTitle.textContent = photos.length === 1 ? 'Gallery - 1 photo' : 'Gallery - ' + photos.length + ' photos';
+        for (var i = 0; i < photos.length; i++) {
+          var photo = photos[i];
+          var item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'gallery-item' + (i === index ? ' selected' : '');
+          item.setAttribute('aria-label', 'Show photo ' + (i + 1) + (photo.title ? ': ' + photo.title : ''));
+          item.appendChild(galleryImage(photo));
+          bindGalleryItem(item, i);
+          galleryGrid.appendChild(item);
+        }
+      }
+
+      function openGallery() {
+        if (galleryOpen || photos.length === 0) return;
+        galleryOpen = true;
+        clearAdvance();
+        hideControls();
+        buildGallery();
+        addClass(galleryView, 'visible');
+        updateBodyState();
+        if (galleryClose.focus) galleryClose.focus();
+      }
+
+      function closeGallery(targetIndex) {
+        if (!galleryOpen) return;
+        var changing = typeof targetIndex === 'number' && targetIndex !== index;
+        galleryOpen = false;
+        removeClass(galleryView, 'visible');
+        updateBodyState();
+        if (changing) showPhotoAt(targetIndex, 'jump');
+        else scheduleAdvance();
+        showControls();
+      }
+
+      function listSignature(data) {
+        var s = '';
+        for (var i = 0; i < data.length; i++) s += data[i].id + ':' + (data[i].likeCount || 0) + ':' + (data[i].commentCount || 0) + ',';
+        return s;
+      }
+
+      function refresh() {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/slideshow?t=' + new Date().getTime(), true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          if (xhr.status !== 200) {
+            if (retryTimer) clearTimeout(retryTimer);
+            retryTimer = setTimeout(refresh, 15000);
+            return;
+          }
+          try {
+            var data = JSON.parse(xhr.responseText);
+            if (data.serverTime) {
+              var parsedTime = Date.parse(data.serverTime);
+              if (!isNaN(parsedTime)) serverTimeOffset = parsedTime - Date.now();
+              updateClock();
+            }
+            var list = data.photos || [];
+            var sig = listSignature(list);
+            if (sig !== signature) {
+              var currentId = index >= 0 && photos[index] ? photos[index].id : null;
+              photos = list;
+              signature = sig;
+              index = -1;
+              if (currentId !== null) {
+                for (var i = 0; i < photos.length; i++) {
+                  if (photos[i].id === currentId) { index = i; break; }
+                }
+              }
+              historyStack = [];
+              forwardStack = [];
+              rebuildQueue();
+              updateControlsState();
+              updatePhotoMeta(index >= 0 ? photos[index] : null);
+              if (galleryOpen) buildGallery();
+              if (photos.length > 0) {
+                message.className = '';
+                if (index < 0 && !showing && !galleryOpen) showNext('auto');
+                else if (!showing) scheduleAdvance();
+              } else {
+                clearAdvance();
+                layers[0].className = '';
+                layers[1].className = '';
+                layers[0].src = '';
+                layers[1].src = '';
+                layerDims = [{ w: 0, h: 0 }, { w: 0, h: 0 }];
+                index = -1;
+                updateControlsState();
+                message.className = 'visible';
+              }
+            }
+          } catch (e) { /* keep what we have */ }
+        };
+        xhr.send();
+      }
+
+      function bindButton(el, handler) {
+        var lastFire = 0;
+        el.addEventListener('touchend', function (e) {
+          var now = Date.now();
+          if (now - lastFire < 500) return;
+          lastFire = now;
+          if (e.preventDefault) e.preventDefault();
+          handler();
+        }, false);
+        el.addEventListener('click', function () {
+          var now = Date.now();
+          if (now - lastFire < 500) return;
+          lastFire = now;
+          handler();
+        });
+      }
+
+      bindButton(prevBtn, function () { navigate(-1); });
+      bindButton(nextBtn, function () { navigate(1); });
+      bindButton(playBtn, function () { setPlaying(!playing); });
+      bindButton(galleryBtn, openGallery);
+      bindButton(galleryClose, function () { closeGallery(); });
+      controls.addEventListener('mousedown', showControls);
+      controls.addEventListener('mouseover', showControls);
+      document.addEventListener('mousemove', function () {
+        if (Date.now() - lastTouchEnd < 1000) return;
+        showControls();
+      });
+
+      stage.addEventListener('click', function () {
+        if (galleryOpen || Date.now() < suppressClickUntil) return;
+        toggleControls();
+      });
+      stage.addEventListener('touchstart', function (e) {
+        if (galleryOpen) return;
+        var touch = e.changedTouches && e.changedTouches[0];
+        if (!touch) return;
+        touchStart = { x: touch.pageX, y: touch.pageY };
+      }, false);
+      stage.addEventListener('touchmove', function (e) {
+        if (galleryOpen || !touchStart) return;
+        var touch = e.changedTouches && e.changedTouches[0];
+        if (!touch) return;
+        var dx = touch.pageX - touchStart.x;
+        var dy = touch.pageY - touchStart.y;
+        if (Math.abs(dx) >= 10 || Math.abs(dy) >= 10) showControls();
+        if (Math.abs(dx) >= 10 && Math.abs(dx) > Math.abs(dy) && e.preventDefault) e.preventDefault();
+      }, false);
+      stage.addEventListener('touchend', function (e) {
+        lastTouchEnd = Date.now();
+        if (galleryOpen || !touchStart) { touchStart = null; return; }
+        var touch = e.changedTouches && e.changedTouches[0];
+        var start = touchStart;
+        touchStart = null;
+        if (!touch) return;
+        var dx = touch.pageX - start.x;
+        var dy = touch.pageY - start.y;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) >= Math.abs(dy) * 1.35) {
+          suppressClickUntil = Date.now() + 500;
+          if (e.preventDefault) e.preventDefault();
+          navigate(dx < 0 ? 1 : -1);
+        }
+      }, false);
+      stage.addEventListener('mousedown', function (e) {
+        if (galleryOpen) return;
+        mouseStart = { x: e.pageX, y: e.pageY };
+      });
+      window.addEventListener('mouseup', function (e) {
+        if (!mouseStart || galleryOpen) { mouseStart = null; return; }
+        var start = mouseStart;
+        mouseStart = null;
+        var dx = e.pageX - start.x;
+        var dy = e.pageY - start.y;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) >= Math.abs(dy) * 1.35) {
+          suppressClickUntil = Date.now() + 500;
+          navigate(dx < 0 ? 1 : -1);
+        }
+      });
+
+      window.addEventListener('keydown', function (e) {
+        var key = e.key || '';
+        var code = e.keyCode || e.which;
+        if (code === 37 || key === 'ArrowLeft') {
+          if (!galleryOpen) navigate(-1);
+        } else if (code === 39 || key === 'ArrowRight') {
+          if (!galleryOpen) navigate(1);
+        } else if (code === 32 || key === ' ' || key === 'Spacebar') {
+          if (e.preventDefault) e.preventDefault();
+          setPlaying(!playing);
+        } else if (code === 71 || key === 'g' || key === 'G') {
+          if (galleryOpen) closeGallery();
+          else openGallery();
+        } else if (code === 27 || key === 'Escape') {
+          if (galleryOpen) closeGallery();
+        }
+      });
+
+      window.addEventListener('resize', refitLayers);
+      window.addEventListener('orientationchange', refitLayers);
+      updateBodyState();
+      updateControlsState();
+      updateClock();
+      setInterval(updateClock, 30 * 1000);
+      refresh();
+      setInterval(refresh, 60 * 1000);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+tunnel: frame
+credentials-file: C:\Users\maxcheese3\.cloudflared\TUNNEL-ID.json
+
+ingress:
+  - hostname: frame.maxcheese3.win
+    service: http://localhost:8090
+  - service: http_status:404
