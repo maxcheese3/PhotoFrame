@@ -194,18 +194,68 @@
     photoCount.textContent = total === 1 ? '1 photo' : `${total} photos`;
   }
 
-  function refreshCollage() {
-    const shots = items.slice(0, 3);
+  let collageTimer = null;
+  let collagePicks = [];
+  let collageVisible = true;
+  const collageEl = document.getElementById('collage');
+  const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if ('IntersectionObserver' in window && collageEl) {
+    new IntersectionObserver((entries) => {
+      collageVisible = entries[0].isIntersecting;
+    }, { threshold: 0.15 }).observe(collageEl);
+  }
+
+  function pickCollage() {
+    if (items.length === 0) return [];
+    const count = Math.min(3, items.length);
+    const pool = items.map((_, i) => i);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    let picks = pool.slice(0, count);
+    const sameTrio = picks.length === collagePicks.length && picks.every((v) => collagePicks.includes(v));
+    if (sameTrio && items.length > count) {
+      picks = [...picks.slice(1), pool[count]];
+    }
+    collagePicks = picks;
+    return picks;
+  }
+
+  function applyCollage(picks, animate) {
     const figures = document.querySelectorAll('#collage .polaroid');
     figures.forEach((fig, i) => {
-      const p = shots[i];
+      const p = items[picks[i]];
       if (!p) return;
       const img = fig.querySelector('img');
       const cap = fig.querySelector('figcaption');
-      img.src = p.thumbUrl || p.url;
-      img.alt = '';
-      cap.textContent = p.title || (p.uploader ? `from ${p.uploader}` : 'a recent moment');
+      const swap = () => {
+        img.src = p.thumbUrl || p.url;
+        img.alt = '';
+        cap.textContent = p.title || (p.uploader ? `from ${p.uploader}` : 'a recent moment');
+      };
+      if (animate && !reduceMotionQuery.matches) {
+        fig.classList.remove('swap');
+        void fig.offsetWidth;
+        fig.style.setProperty('--swap-delay', `${i * 120}ms`);
+        fig.classList.add('swap');
+        setTimeout(swap, 270 + i * 120);
+        setTimeout(() => fig.classList.remove('swap'), 1000 + i * 120);
+      } else {
+        swap();
+      }
     });
+  }
+
+  function refreshCollage() {
+    if (items.length === 0) return;
+    applyCollage(pickCollage(), false);
+    if (!collageTimer) {
+      collageTimer = setInterval(() => {
+        if (document.hidden || !collageVisible || items.length === 0) return;
+        applyCollage(pickCollage(), true);
+      }, 15000);
+    }
   }
 
   loadMoreBtn.addEventListener('click', () => {

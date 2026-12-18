@@ -357,6 +357,19 @@ main { padding-block: 2.2rem 5rem; }
   z-index: 5;
 }
 
+.collage .polaroid.swap img,
+.collage .polaroid.swap figcaption {
+  animation: collage-swap .6s ease both;
+  animation-delay: var(--swap-delay, 0s);
+}
+
+@keyframes collage-swap {
+  0% { opacity: 1; }
+  40% { opacity: 0; }
+  60% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
 .collage .polaroid img {
   width: 100%;
   height: 200px;
